@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brewing Workspace</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              850: '#18181b',
+              925: '#101013',
+              950: '#09090b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body class="bg-zinc-950 text-zinc-200 min-h-screen flex flex-col antialiased selection:bg-zinc-200 selection:text-zinc-950">
+
+  <!-- MINIMALIST TOP NAVIGATION -->
+  <header class="border-b border-zinc-800/60 bg-zinc-950/90 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+      <nav class="flex items-center gap-1 overflow-x-auto text-xs font-mono">
+        <button data-target="view-info" class="tab-btn active px-4 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 transition">
+          Info
+        </button>
+
+        <button data-target="view-pour" class="tab-btn px-4 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 transition flex items-center gap-2">
+          <span>Pour</span>
+          <span id="pour-live-dot" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+        </button>
+
+        <button data-target="view-tds" class="tab-btn px-4 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 transition">
+          TDS
+        </button>
+
+        <button data-target="view-recipes" class="tab-btn px-4 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 transition flex items-center gap-1.5">
+          <span>Recetas</span>
+          <span id="recipes-count-badge" class="text-[10px] text-zinc-500">0</span>
+        </button>
+      </nav>
+
+      <button id="btn-open-save-modal" class="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-mono font-medium rounded-lg transition flex-shrink-0">
+        + Guardar
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:px-6">
+
+    <!-- ================================================================== -->
+    <!-- SECCIÓN 1: INFO (PARÁMETROS LIBRES Y RECOMENDACIONES)               -->
+    <!-- ================================================================== -->
+    <section id="view-info" class="view-section space-y-5">
+
+      <!-- PARÁMETROS EDITABLES (LIBRE) -->
+      <div class="surface-elevated rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="hud-method-title" class="text-base font-semibold text-zinc-100 tracking-tight">Hario V60 · Estándar</h2>
+            <p id="hud-method-subtitle" class="text-xs text-zinc-500">Claro · Lavado · Hario Blanco</p>
+          </div>
+          <button id="btn-go-pour" class="w-full sm:w-auto px-5 py-2 bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs rounded-xl transition font-mono flex items-center justify-center gap-2">
+            <span>Ir a Pour</span>
+            <span>➔</span>
+          </button>
+        </div>
+
+        <!-- 6 KPIs: Dosis, Agua, Ratio editables libremente + C40, Temp, Tiempo -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 font-mono">
+          <div class="bg-zinc-950/90 border border-zinc-800 focus-within:border-zinc-400 rounded-xl p-3 transition">
+            <label for="calc-coffee" class="text-[10px] text-zinc-500 uppercase block mb-1">Dosis Café</label>
+            <div class="flex items-baseline justify-between">
+              <input type="number" id="calc-coffee" step="0.5" min="1" max="500" value="15" class="bg-transparent text-xl font-bold text-zinc-100 w-full focus:outline-none">
+              <span class="text-xs text-zinc-500 ml-1">g</span>
+            </div>
+          </div>
+
+          <div class="bg-zinc-950/90 border border-zinc-800 focus-within:border-zinc-400 rounded-xl p-3 transition">
+            <label for="calc-water" class="text-[10px] text-zinc-500 uppercase block mb-1">Agua Total</label>
+            <div class="flex items-baseline justify-between">
+              <input type="number" id="calc-water" step="1" min="5" max="5000" value="240" class="bg-transparent text-xl font-bold text-zinc-100 w-full focus:outline-none">
+              <span class="text-xs text-zinc-500 ml-1">g</span>
+            </div>
+          </div>
+
+          <div class="bg-zinc-950/90 border border-zinc-800 focus-within:border-zinc-400 rounded-xl p-3 transition">
+            <label for="calc-ratio" class="text-[10px] text-zinc-500 uppercase block mb-1">Ratio</label>
+            <div class="flex items-baseline">
+              <span class="text-xs text-zinc-500 mr-1">1:</span>
+              <input type="number" id="calc-ratio" step="0.1" min="1" max="40" value="16" class="bg-transparent text-xl font-bold text-zinc-100 w-full focus:outline-none">
+            </div>
+          </div>
+
+          <div class="bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-3">
+            <span class="text-[10px] text-zinc-500 uppercase block mb-1">Comandante C40</span>
+            <span id="hud-clicks" class="text-xl font-bold text-zinc-200">20 clks</span>
+          </div>
+
+          <div class="bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-3">
+            <span class="text-[10px] text-zinc-500 uppercase block mb-1">Temperatura</span>
+            <span id="hud-temp" class="text-xl font-bold text-zinc-200">94.0°C</span>
+          </div>
+
+          <div class="bg-zinc-950/60 border border-zinc-800/60 rounded-xl p-3">
+            <span class="text-[10px] text-zinc-500 uppercase block mb-1">Tiempo Est.</span>
+            <span id="hud-time" class="text-xl font-bold text-zinc-200">3:05</span>
+          </div>
+        </div>
+
+        <!-- Barra sutil de Ratio -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+          <div class="flex-1 flex items-center gap-3">
+            <input type="range" id="calc-ratio-slider" min="8" max="22" step="0.1" value="16" class="w-full h-1 bg-zinc-800 rounded appearance-none cursor-pointer">
+          </div>
+          <span class="text-[11px] font-mono text-zinc-500 flex-shrink-0" id="calc-summary-grams">15g / 240g · ~208g en taza</span>
+        </div>
+      </div>
+
+      <!-- 1. MÉTODO -->
+      <div class="surface-card rounded-2xl p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs uppercase font-mono tracking-wider text-zinc-400 font-semibold">1. Método</h3>
+          <select id="pour-style-select" class="bg-zinc-950 border border-zinc-800 text-zinc-300 text-xs font-mono rounded-lg px-2.5 py-1 focus:outline-none focus:border-zinc-600">
+            <option value="standard">Estándar (Pulsos)</option>
+            <option value="kasuya_46">Método 4:6</option>
+            <option value="single_pour">Un Solo Vertido</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 font-mono text-xs">
+          <button data-method="v60" class="method-card p-2.5 rounded-xl border border-zinc-200 bg-zinc-800/70 text-zinc-100 text-left transition">
+            <div class="font-semibold">Hario V60</div>
+            <div class="text-[10px] text-zinc-400">Cónico 60°</div>
+          </button>
+          <button data-method="origami" class="method-card p-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 text-zinc-400 text-left transition hover:border-zinc-600">
+            <div class="font-semibold">Origami</div>
+            <div class="text-[10px] text-zinc-500">20 Estrías</div>
+          </button>
+          <button data-method="kalita" class="method-card p-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 text-zinc-400 text-left transition hover:border-zinc-600">
+            <div class="font-semibold">Kalita Wave</div>
+            <div class="text-[10px] text-zinc-500">Fondo Plano</div>
+          </button>
+          <button data-method="chemex" class="method-card p-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 text-zinc-400 text-left transition hover:border-zinc-600">
+            <div class="font-semibold">Chemex</div>
+            <div class="text-[10px] text-zinc-500">Papel Grueso</div>
+          </button>
+          <button data-method="aeropress" class="method-card p-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 text-zinc-400 text-left transition hover:border-zinc-600">
+            <div class="font-semibold">AeroPress</div>
+            <div class="text-[10px] text-zinc-500">Inmersión</div>
+          </button>
+          <button data-method="switch" class="method-card p-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 text-zinc-400 text-left transition hover:border-zinc-600">
+            <div class="font-semibold">Hario Switch</div>
+            <div class="text-[10px] text-zinc-500">Híbrido</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. GRANO, TUESTE Y FILTRO -->
+      <div class="surface-card rounded-2xl p-5 space-y-4">
+        <h3 class="text-xs uppercase font-mono tracking-wider text-zinc-400 font-semibold">2. Grano, Tueste & Filtro</h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="space-y-1">
+            <label for="bean-filter-select" class="block text-[10px] font-mono text-zinc-500 uppercase">Filtro de Papel</label>
+            <select id="bean-filter-select" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-100 font-mono focus:outline-none focus:border-zinc-600">
+              <option value="sibarist">Sibarist FAST</option>
+              <option value="origami_cone">Origami / Wave Papel</option>
+              <option value="cafec_abaca">Cafec Abaca / T-90</option>
+              <option value="hario_white" selected>Hario V60 Blanco</option>
+              <option value="hario_natural">Hario Sin Blanquear</option>
+              <option value="chemex_bonded">Chemex Bonded</option>
+              <option value="metal_mesh">Malla Metálica / AeroPress</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label for="bean-variety-select" class="block text-[10px] font-mono text-zinc-500 uppercase">Variedad</label>
+            <select id="bean-variety-select" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-100 font-mono focus:outline-none focus:border-zinc-600">
+              <option value="geisha">Geisha / Gesha</option>
+              <option value="bourbon">Bourbon / Pacamara</option>
+              <option value="pink_bourbon">Pink Bourbon</option>
+              <option value="caturra">Caturra / Castillo / Typica</option>
+              <option value="etiopia">Etiopía Heirloom</option>
+              <option value="kenya">Kenya SL28 / SL34</option>
+              <option value="otro">Otra Variedad</option>
+            </select>
+            <input type="text" id="bean-variety-custom" placeholder="Variedad..." class="hidden w-full mt-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 font-mono text-xs focus:outline-none focus:border-zinc-600">
+          </div>
+
+          <div class="space-y-1">
+            <label for="bean-process-select" class="block text-[10px] font-mono text-zinc-500 uppercase">Proceso</label>
+            <select id="bean-process-select" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-100 font-mono focus:outline-none focus:border-zinc-600">
+              <option value="lavado" selected>Lavado</option>
+              <option value="honey">Honey</option>
+              <option value="natural">Natural</option>
+              <option value="anaerobico">Anaeróbico</option>
+              <option value="experimental">Thermal Shock / Co-fermentado</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label for="bean-density-select" class="block text-[10px] font-mono text-zinc-500 uppercase">Altitud / Densidad</label>
+            <select id="bean-density-select" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-100 font-mono focus:outline-none focus:border-zinc-600">
+              <option value="high" selected>Alta (+1800 msnm)</option>
+              <option value="medium">Media (1400 - 1800)</option>
+              <option value="low">Baja (-1400 msnm)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+          <div class="space-y-1">
+            <span class="block text-[10px] font-mono text-zinc-500 uppercase">Tueste</span>
+            <div class="grid grid-cols-4 gap-1.5 font-mono text-[11px]">
+              <button data-roast="nordic" class="roast-pill py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 transition">Nórdico</button>
+              <button data-roast="light" class="roast-pill py-1.5 rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-950 font-semibold transition">Claro</button>
+              <button data-roast="medium" class="roast-pill py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 transition">Medio</button>
+              <button data-roast="dark" class="roast-pill py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 transition">Oscuro</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="bean-origin-input" class="block text-[10px] font-mono text-zinc-500 uppercase">Origen / Finca (Opcional)</label>
+            <input type="text" id="bean-origin-input" placeholder="Ej. Huila, Finca El Paraíso" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 font-mono focus:outline-none focus:border-zinc-600">
+          </div>
+
+          <div class="space-y-1">
+            <label for="bean-notes-input" class="block text-[10px] font-mono text-zinc-500 uppercase">Notas / Desgasificado (Opcional)</label>
+            <input type="text" id="bean-notes-input" placeholder="Ej. 14 días · jazmín, durazno" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 font-mono focus:outline-none focus:border-zinc-600">
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. MOLIENDA C40 & 4. TEMPERATURA -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+
+        <!-- Molienda Comandante C40 -->
+        <div class="surface-card p-5 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between gap-2 font-mono">
+            <span class="text-zinc-400 uppercase text-[11px] font-semibold">3. Comandante C40</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-toggle-redclix" class="px-2 py-0.5 rounded border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-200 text-[10px] transition">
+                Estándar
+              </button>
+              <button id="btn-apply-rec-clicks" class="text-zinc-300 bg-zinc-900 hover:bg-zinc-800 px-2 py-0.5 rounded border border-zinc-700 text-[10px] transition">
+                <span id="clicks-rec-badge">Rec: 20</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-baseline justify-between">
+            <span id="clicks-value-display" class="text-2xl font-mono font-bold text-zinc-100">20 clicks</span>
+            <span id="grind-microns-display" class="text-[11px] font-mono text-zinc-400">~710 - 790 µm</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button id="btn-clicks-minus" class="w-8 h-8 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 font-mono font-bold hover:bg-zinc-800 transition">-</button>
+            <input type="range" id="clicks-slider" min="8" max="40" step="1" value="20" class="flex-1 h-1 bg-zinc-800 rounded appearance-none cursor-pointer">
+            <button id="btn-clicks-plus" class="w-8 h-8 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 font-mono font-bold hover:bg-zinc-800 transition">+</button>
+          </div>
+
+          <div class="flex justify-between text-[11px] font-mono text-zinc-500">
+            <span id="grind-texture-label">Sal fina-media</span>
+            <span id="clicks-redclix-equiv">Red Clix: 40</span>
+          </div>
+        </div>
+
+        <!-- Temperatura Libre -->
+        <div class="surface-card p-5 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between font-mono">
+            <span class="text-zinc-400 uppercase text-[11px] font-semibold">4. Temperatura</span>
+            <button id="btn-apply-rec-temp" class="text-zinc-300 bg-zinc-900 hover:bg-zinc-800 px-2 py-0.5 rounded border border-zinc-700 text-[10px] transition">
+              <span id="temp-rec-badge">Rec: 94.0°C</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-baseline">
+              <input type="number" id="input-temp" step="0.5" min="20" max="100" value="94.0" class="bg-transparent text-3xl font-mono font-bold text-zinc-100 w-24 focus:outline-none border-b border-transparent focus:border-zinc-500">
+              <span class="text-lg font-mono text-zinc-500">°C</span>
+            </div>
+            <div class="flex items-center gap-1.5 font-mono">
+              <button id="btn-temp-minus" class="px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition">-0.5</button>
+              <button id="btn-temp-plus" class="px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition">+0.5</button>
+            </div>
+          </div>
+
+          <div class="flex justify-between text-[11px] font-mono text-zinc-500 pt-1">
+            <span>Drawdown estimado:</span>
+            <span class="text-zinc-300 font-medium" id="time-display">3:05 - 3:35 min</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RECOMENDACIONES FUNCIONALES -->
+      <div class="surface-elevated rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs uppercase font-mono tracking-wider text-zinc-300 font-semibold">Recomendaciones</h3>
+          <span id="smart-risk-pill" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-medium border bg-zinc-900 border-zinc-700 text-zinc-300">
+            Balanceado
+          </span>
+        </div>
+
+        <div id="smart-alerts-list" class="space-y-2"></div>
+        <div id="barista-recommendations-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
+      </div>
+
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECCIÓN 2: POUR (SOLO PREPARACIÓN VISUAL + EDITOR LIBRE)           -->
+    <!-- ================================================================== -->
+    <section id="view-pour" class="view-section hidden space-y-5">
+
+      <!-- ESCENARIO VISUAL DE PREPARACIÓN -->
+      <div class="surface-elevated rounded-2xl p-5 sm:p-6 space-y-5">
+
+        <div class="text-center space-y-1">
+          <span class="text-[11px] font-mono uppercase tracking-widest text-zinc-500 font-semibold" id="timer-step-number">Paso 1 de 7</span>
+          <h2 class="text-2xl font-bold text-zinc-100" id="timer-step-name">Bloom / Pre-infusión</h2>
+          <p class="text-xs text-zinc-400 max-w-md mx-auto" id="timer-step-desc">Saturación en espiral rápida y uniforme.</p>
+        </div>
+
+        <!-- ANIMACIÓN DE VERTIDO, LECHO Y GOTEO -->
+        <div id="anim-pour-container" class="relative w-full max-w-sm mx-auto h-44 bg-zinc-950 border border-zinc-800/80 rounded-2xl flex flex-col items-center justify-between py-3 px-4 overflow-hidden">
+          <div class="z-10 flex items-center justify-between w-full">
+            <span id="anim-pour-status-text" class="text-[11px] font-mono font-semibold text-zinc-500 uppercase tracking-wider">Listo</span>
+            <span id="anim-flow-rate-badge" class="text-[11px] font-mono text-zinc-400">0.0 g/s</span>
+          </div>
+
+          <div class="relative flex flex-col items-center justify-center flex-1 w-full">
+            <div class="h-9 flex items-end justify-center gap-1.5 pointer-events-none">
+              <div class="anim-stream-line w-1 h-8 bg-gradient-to-b from-zinc-400/30 via-zinc-200 to-zinc-100 rounded-full animate-pour-stream hidden"></div>
+              <div class="anim-stream-line w-1.5 h-9 bg-gradient-to-b from-zinc-300/40 via-zinc-100 to-white rounded-full animate-pour-stream hidden" style="animation-delay: 0.18s"></div>
+              <div class="anim-stream-line w-1 h-8 bg-gradient-to-b from-zinc-400/30 via-zinc-200 to-zinc-100 rounded-full animate-pour-stream hidden" style="animation-delay: 0.36s"></div>
+            </div>
+
+            <div class="relative flex flex-col items-center">
+              <div id="anim-coffee-bed" class="w-36 h-8 bg-zinc-900 border border-zinc-800 rounded-full relative overflow-hidden transition-all duration-500 flex items-center justify-center">
+                <div class="anim-ripple-effect absolute inset-0 rounded-full border-2 border-zinc-300/45 animate-ripple hidden"></div>
+                <div class="anim-ripple-effect absolute inset-0 rounded-full border-2 border-zinc-400/30 animate-ripple-delay hidden"></div>
+                <span id="anim-bed-water-pct" class="text-[10px] font-mono text-zinc-400 z-10">0%</span>
+              </div>
+              <div class="w-3 h-1.5 bg-zinc-800 rounded-b-full border-x border-b border-zinc-700"></div>
+            </div>
+
+            <div class="relative h-8 w-10 flex justify-center pointer-events-none">
+              <div class="anim-drip-drop w-1.5 h-2.5 bg-amber-700 rounded-full animate-drip-1 hidden"></div>
+              <div class="anim-drip-drop w-1.5 h-2 bg-amber-600/90 rounded-full animate-drip-2 hidden"></div>
+            </div>
+
+            <div class="w-40 h-4 bg-zinc-900/90 border border-zinc-800 rounded-b-xl rounded-t-sm relative overflow-hidden">
+              <div id="anim-server-fill" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-amber-950/90 to-amber-800/50 transition-all duration-500" style="height: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TELEMETRÍA -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 font-mono">
+          <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-3.5 text-center">
+            <span class="text-[10px] text-zinc-500 uppercase block mb-0.5">Tiempo</span>
+            <div id="timer-time" class="text-3xl font-bold text-zinc-100">00:00</div>
+          </div>
+
+          <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-3.5 text-center">
+            <span class="text-[10px] text-zinc-500 uppercase block mb-0.5">Restante</span>
+            <div id="timer-step-remaining" class="text-3xl font-bold text-zinc-300">00:35</div>
+          </div>
+
+          <div class="bg-zinc-950 border border-zinc-700 rounded-xl p-3.5 text-center">
+            <span class="text-[10px] text-zinc-400 uppercase block mb-0.5">Báscula</span>
+            <div id="timer-step-water" class="text-3xl font-bold text-white">45g</div>
+          </div>
+
+          <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-3.5 text-center">
+            <span class="text-[10px] text-zinc-500 uppercase block mb-0.5">Agregar</span>
+            <div id="timer-step-delta" class="text-3xl font-bold text-zinc-200">+45g</div>
+          </div>
+        </div>
+
+        <!-- Progreso & Siguiente -->
+        <div class="max-w-2xl mx-auto space-y-2">
+          <div class="h-1.5 w-full bg-zinc-950 rounded-full overflow-hidden border border-zinc-800/80">
+            <div id="timer-progress-bar" class="h-full bg-zinc-200 w-0 transition-all duration-300"></div>
+          </div>
+          <div class="flex justify-between items-center text-[11px] font-mono text-zinc-500">
+            <span id="timer-next-step-text" class="truncate">Siguiente: Reposo Bloom · 45g (15s)</span>
+            <span id="timer-total-progress-label" class="flex-shrink-0 ml-2">0%</span>
+          </div>
+        </div>
+
+        <!-- CONTROLES -->
+        <div class="max-w-2xl mx-auto space-y-2 font-mono text-xs">
+          <div class="flex items-center gap-2">
+            <button id="btn-timer-toggle" class="px-6 py-3 bg-zinc-100 hover:bg-white text-zinc-950 font-bold rounded-xl transition flex-1 text-sm">
+              Iniciar Vertido
+            </button>
+            <button id="btn-timer-reset" class="px-4 py-3 bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white rounded-xl transition">
+              Reiniciar
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            <button id="btn-step-prev" class="py-2 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800/80 text-zinc-400 hover:text-zinc-100 rounded-lg transition">⏮ Ant.</button>
+            <button id="btn-time-minus5" class="py-2 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800/80 text-zinc-400 hover:text-zinc-100 rounded-lg transition">-5s</button>
+            <button id="btn-time-plus5" class="py-2 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800/80 text-zinc-400 hover:text-zinc-100 rounded-lg transition">+5s</button>
+            <button id="btn-step-next" class="py-2 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800/80 text-zinc-400 hover:text-zinc-100 rounded-lg transition">Sig. ⏭</button>
+            <button id="btn-toggle-sound" class="py-2 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800/80 text-zinc-300 rounded-lg transition">🔊 Audio</button>
+            <button id="btn-toggle-wakelock" class="py-2 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800/80 text-zinc-400 rounded-lg transition">☀ Pantalla</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECUENCIA DE VERTIDOS (CON MODO DE EDICIÓN LIBRE) -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3 font-mono">
+            <h3 class="text-xs uppercase tracking-wider text-zinc-400 font-semibold">Vertidos</h3>
+            <span id="pour-total-duration-badge" class="text-[11px] text-zinc-500">03:10</span>
+          </div>
+
+          <div class="flex items-center gap-2 font-mono text-xs">
+            <button id="btn-restore-pour-steps" class="hidden px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-100 transition">
+              Restaurar plantilla
+            </button>
+            <button id="btn-add-pour-step" class="hidden px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 transition">
+              + Agregar paso
+            </button>
+            <button id="btn-toggle-edit-pour" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 transition">
+              ✎ Editar vertidos
+            </button>
+          </div>
+        </div>
+
+        <div id="timer-steps-list" class="space-y-2"></div>
+      </div>
+
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECCIÓN 3: TDS, DIFLUID R2 & BREW CHART                            -->
+    <!-- ================================================================== -->
+    <section id="view-tds" class="view-section hidden space-y-5">
+
+      <!-- BARRA COMPACTA DIFLUID R2 -->
+      <div class="surface-card rounded-2xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="difluid-status-dot" class="w-2 h-2 rounded-full bg-zinc-600 flex-shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-xs font-mono font-semibold text-zinc-200">DiFluid R2 · Bluetooth</div>
+            <p id="difluid-status-text" class="text-[11px] text-zinc-500 font-mono truncate">Desconectado (Servicio 0x00FF)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 font-mono text-xs flex-shrink-0">
+          <span id="difluid-telemetry-bar" class="hidden text-[11px] text-zinc-400 mr-2">
+            <strong id="difluid-last-tds" class="text-zinc-100">—</strong> · <span id="difluid-last-temp">—</span>
+          </span>
+          <button id="btn-difluid-connect" class="px-3.5 py-1.5 bg-zinc-100 hover:bg-white text-zinc-950 font-semibold rounded-lg transition">
+            Conectar
+          </button>
+          <button id="btn-difluid-measure" disabled class="px-3.5 py-1.5 bg-zinc-900 border border-zinc-800 text-zinc-400 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed hover:text-zinc-100">
+            Medir
+          </button>
+        </div>
+      </div>
+
+      <!-- CALCULADORA & BREW CHART -->
+      <div class="surface-elevated rounded-2xl p-5 space-y-5">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-base font-semibold text-zinc-100">TDS & SCA Brew Chart</h2>
+          <button id="btn-sync-tds-recipe" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-mono rounded-lg transition">
+            ↻ Sincronizar Info
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 font-mono text-xs">
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 focus-within:border-zinc-500 transition">
+            <label for="tds-coffee" class="block text-[10px] text-zinc-500 uppercase mb-1">Café Seco (g)</label>
+            <input type="number" id="tds-coffee" step="0.1" min="1" value="15" class="bg-transparent text-xl font-bold text-zinc-100 w-full focus:outline-none">
+          </div>
+
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 focus-within:border-zinc-500 transition">
+            <label for="tds-beverage" class="block text-[10px] text-zinc-500 uppercase mb-1">Bebida (g)</label>
+            <input type="number" id="tds-beverage" step="1" min="1" value="208" class="bg-transparent text-xl font-bold text-zinc-100 w-full focus:outline-none">
+          </div>
+
+          <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 focus-within:border-zinc-500 transition">
+            <label for="tds-water-used" class="block text-[10px] text-zinc-500 uppercase mb-1">Agua Vertida (g)</label>
+            <input type="number" id="tds-water-used" step="1" min="10" value="240" class="bg-transparent text-xl font-bold text-zinc-300 w-full focus:outline-none">
+          </div>
+
+          <div class="bg-zinc-950 border border-zinc-700 rounded-xl p-3 focus-within:border-zinc-300 transition">
+            <label for="tds-percent" class="block text-[10px] text-zinc-400 uppercase mb-1">TDS (%)</label>
+            <div class="flex items-center justify-between gap-1">
+              <input type="number" id="tds-percent" step="0.01" min="0.1" max="5" value="1.38" class="bg-transparent text-xl font-bold text-white w-full focus:outline-none">
+              <button data-tds-delta="-0.05" class="tds-step-btn px-1.5 py-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white text-[10px]">-.05</button>
+              <button data-tds-delta="0.05" class="tds-step-btn px-1.5 py-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white text-[10px]">+.05</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 font-mono">
+          <div class="bg-zinc-950/70 border border-zinc-800/60 p-3.5 rounded-xl">
+            <span class="text-[10px] uppercase text-zinc-500 block">Extraction Yield</span>
+            <div id="tds-result-ey" class="text-2xl font-bold text-zinc-100 mt-0.5">19.14%</div>
+          </div>
+          <div class="bg-zinc-950/70 border border-zinc-800/60 p-3.5 rounded-xl">
+            <span class="text-[10px] uppercase text-zinc-500 block">Fuerza (TDS)</span>
+            <div id="tds-result-tds" class="text-2xl font-bold text-zinc-100 mt-0.5">1.38%</div>
+          </div>
+          <div class="bg-zinc-950/70 border border-zinc-800/60 p-3.5 rounded-xl">
+            <span class="text-[10px] uppercase text-zinc-500 block">Ratio Bebida</span>
+            <div id="tds-result-lbr" class="text-2xl font-bold text-zinc-300 mt-0.5">1 : 13.9</div>
+          </div>
+          <div class="bg-zinc-950/70 border border-zinc-800/60 p-3.5 rounded-xl">
+            <span class="text-[10px] uppercase text-zinc-500 block">Retención</span>
+            <div id="tds-result-retention" class="text-2xl font-bold text-zinc-300 mt-0.5">2.13 g/g</div>
+          </div>
+        </div>
+
+        <div class="bg-zinc-950/80 border border-zinc-800/80 p-4 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div id="tds-badge" class="px-2.5 py-1 bg-zinc-100 text-zinc-950 text-xs font-mono font-bold rounded-md inline-block">
+              Zona Óptima SCA
+            </div>
+            <p id="tds-explanation" class="text-xs text-zinc-300 leading-relaxed max-w-2xl"></p>
+          </div>
+          <div class="text-xs font-mono md:w-72 flex-shrink-0 border-t md:border-t-0 md:border-l border-zinc-800 pt-3 md:pt-0 md:pl-4">
+            <span class="text-[10px] uppercase text-zinc-500 block mb-1">Ajuste Sugerido</span>
+            <p id="tds-action-advice" class="text-zinc-300 text-[11px] leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- BREW CHART SVG -->
+        <div class="bg-zinc-950 border border-zinc-800/80 rounded-2xl p-3 sm:p-4">
+          <svg id="sca-brew-chart" viewBox="0 0 680 400" class="w-full h-auto select-none" role="img" aria-label="SCA Brewing Control Chart">
+            <defs>
+              <radialGradient id="dotGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f4f4f5" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#f4f4f5" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <rect x="70" y="30" width="560" height="310" fill="#0c0c0e" stroke="#27272a" stroke-width="1" />
+            <g id="brew-chart-ratio-lines"></g>
+            <g id="brew-chart-grid"></g>
+
+            <rect x="256.67" y="138.5" width="186.67" height="93" fill="rgba(244, 244, 245, 0.08)" stroke="#a1a1aa" stroke-width="1.2" rx="4" />
+
+            <g font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="middle" fill="#71717a">
+              <text x="163" y="84">FUERTE / SUB-EXTRAÍDO</text>
+              <text x="350" y="84">FUERTE / IDEAL</text>
+              <text x="537" y="84">FUERTE / SOBRE-EXTRAÍDO</text>
+
+              <text x="163" y="188">IDEAL / SUB-EXTRAÍDO</text>
+              <text x="350" y="183" fill="#f4f4f5" font-weight="700" font-size="10.5">ZONA ÓPTIMA SCA</text>
+              <text x="350" y="198" fill="#a1a1aa" font-size="8.5">18–22% EY · 1.15–1.45% TDS</text>
+              <text x="537" y="188">IDEAL / SOBRE-EXTRAÍDO</text>
+
+              <text x="163" y="288">DÉBIL / SUB-EXTRAÍDO</text>
+              <text x="350" y="288">DÉBIL / IDEAL</text>
+              <text x="537" y="288">DÉBIL / SOBRE-EXTRAÍDO</text>
+            </g>
+
+            <text x="350" y="384" text-anchor="middle" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">
+              Extraction Yield (%)
+            </text>
+            <text x="20" y="185" text-anchor="middle" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" transform="rotate(-90 20 185)">
+              TDS (%)
+            </text>
+
+            <g id="brew-chart-point" transform="translate(350, 185)">
+              <circle r="18" fill="url(#dotGlow)" />
+              <circle r="6" fill="#ffffff" stroke="#18181b" stroke-width="2" />
+              <rect id="brew-chart-tooltip-bg" x="10" y="-22" width="112" height="22" rx="5" fill="#18181b" stroke="#52525b" stroke-width="1" />
+              <text id="brew-chart-tooltip-text" x="66" y="-8" text-anchor="middle" fill="#f4f4f5" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">19.1% · 1.38%</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECCIÓN 4: RECETAS GUARDADAS                                       -->
+    <!-- ================================================================== -->
+    <section id="view-recipes" class="view-section hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 class="text-base font-semibold text-zinc-100">Bitácora de Recetas</h2>
+
+        <div class="flex items-center gap-2 font-mono text-xs">
+          <input type="text" id="recipes-search" placeholder="Buscar..." class="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-200 focus:outline-none focus:border-zinc-600 w-44">
+          <select id="recipes-filter-method" class="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-200 focus:outline-none focus:border-zinc-600">
+            <option value="all">Todos</option>
+            <option value="v60">V60</option>
+            <option value="origami">Origami</option>
+            <option value="kalita">Kalita</option>
+            <option value="chemex">Chemex</option>
+            <option value="aeropress">AeroPress</option>
+            <option value="switch">Switch</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="recipes-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL GUARDAR RECETA -->
+  <div id="save-recipe-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <h3 class="text-sm font-semibold text-zinc-100 font-mono">Guardar Receta</h3>
+        <button id="btn-close-save-modal" class="text-zinc-500 hover:text-zinc-200 font-mono text-sm">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs font-mono">
+        <div>
+          <label for="modal-recipe-name" class="block text-[10px] uppercase text-zinc-400 mb-1">Nombre</label>
+          <input type="text" id="modal-recipe-name" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-100 focus:outline-none focus:border-zinc-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="modal-recipe-rating" class="block text-[10px] uppercase text-zinc-400 mb-1">Evaluación</label>
+            <select id="modal-recipe-rating" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-100 focus:outline-none focus:border-zinc-500">
+              <option value="5">★★★★★ Excelente</option>
+              <option value="4" selected>★★★★☆ Muy Buena</option>
+              <option value="3">★★★☆☆ Balanceada</option>
+              <option value="2">★★☆☆☆ Por Ajustar</option>
+              <option value="1">★☆☆☆☆ Descartar</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <label class="flex items-center gap-2 text-[11px] text-zinc-300 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 w-full cursor-pointer">
+              <input type="checkbox" id="modal-include-tds" checked class="accent-zinc-200">
+              <span>Incluir TDS/EY</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="modal-recipe-notes" class="block text-[10px] uppercase text-zinc-400 mb-1">Notas</label>
+          <textarea id="modal-recipe-notes" rows="2" placeholder="Observaciones en taza o ajustes..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-100 focus:outline-none focus:border-zinc-500"></textarea>
+        </div>
+
+        <div id="modal-recipe-preview" class="bg-zinc-950 border border-zinc-800/80 rounded-xl p-3 text-[11px] text-zinc-400"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 font-mono text-xs">
+        <button id="btn-cancel-save-modal" class="px-4 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 transition">Cancelar</button>
+        <button id="btn-confirm-save-recipe" class="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold transition">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script src="app.js?v=3"></script>
+</body>
+</html>
